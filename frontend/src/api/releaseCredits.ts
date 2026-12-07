@@ -1,5 +1,6 @@
 import { defaultRolePipeline } from "../lib/transformers/roleProcessor";
 import { sleep } from "./abort";
+import { discogsFetch } from "./discogs";
 import { REQUEST_DELAY_MS } from "./limits";
 import { Appearance, EnrichedRelease, RawArtist } from "./types";
 
@@ -199,7 +200,7 @@ const getJson = async <T>(path: string): Promise<T> =>
   queued(async () => {
     let response: Response;
     try {
-      response = await fetch(`https://api.discogs.com${path}`);
+      response = await discogsFetch(path);
     } catch {
       throw new DiscogsError("Network error", 0);
     }

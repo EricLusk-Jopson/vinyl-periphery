@@ -28,9 +28,8 @@ const item = (id: number) => ({
 /** A fake discography: `items` albums, served `per_page` at a time. */
 const serve = (pagesById: Record<number, number>, failPage?: number) =>
   jest.fn(async (input: RequestInfo | URL) => {
-    const url = String(input);
-    const u = new URL(url);
-    const id = Number(u.pathname.split("/")[2]);
+    const u = new URL(String(input), "http://localhost");
+    const id = Number(u.searchParams.get("path")!.split("/")[2]);
     const page = Number(u.searchParams.get("page"));
     if (page === failPage) return { ok: false, status: 500 } as Response;
     const pages = pagesById[id];
@@ -68,12 +67,12 @@ describe("listContributorReleases", () => {
     const releases = await run([1, 2, 3], checked);
     expect(
       fetchMock.mock.calls.map((c) => {
-        const u = new URL(String(c[0]));
-        return `${u.pathname.split("/")[2]}:${u.searchParams.get("page")}`;
+        const u = new URL(String(c[0]), "http://localhost");
+        return `${u.searchParams.get("path")!.split("/")[2]}:${u.searchParams.get("page")}`;
       }),
     ).toEqual(["1:1", "2:1", "3:1", "1:2", "1:3", "3:2"]);
-    expect(new URL(String(fetchMock.mock.calls[0][0])).search).toBe(
-      "?sort=year&sort_order=desc&per_page=500&page=1",
+    expect(String(fetchMock.mock.calls[0][0])).toBe(
+      "/api/discogs?path=%2Fartists%2F1%2Freleases&sort=year&sort_order=desc&per_page=500&page=1",
     );
     expect([...releases.keys()]).toEqual([
       "master:101",

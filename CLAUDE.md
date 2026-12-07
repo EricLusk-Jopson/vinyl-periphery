@@ -23,6 +23,16 @@ ranks albums by how many of those people worked on them.
     Discogs when the last seen `X-Discogs-Ratelimit-Remaining` is under
     `ART_RESERVE` (20; per instance, best effort) and passes Discogs's 429
     on. The CDN caches answers (30 days for a cover, a day for none).
+  - `discogs.js`: `GET /api/discogs?path=/releases/N&…` signs the
+    browser's Discogs reads with the app's key (Discogs has refused
+    unauthenticated calls since 1 December 2025). Only the paths the app
+    reads pass (`ROUTES`: releases, masters and their versions, artists
+    and their discographies) with their paging parameters; anything else
+    is a 400, so it's no open proxy for the key. The CDN caches answers
+    (a day, stale for a week), so a release or discography someone has
+    read costs Discogs nothing; Discogs's 429 is passed on with its
+    Retry-After. The client calls it through `discogsFetch`
+    (`frontend/src/api/discogs.ts`), which waits out up to 3 429s.
   - `event.js`: `POST /api/event` validates analytics events and forwards
     them to the Google Sheet. See `docs/analytics.md`. The client sends
     nothing from a browser with the `vp_no_track` cookie, set and cleared
@@ -369,8 +379,13 @@ switch both run from `main`, so keep `backend/server.js` and
 - New user-facing actions worth measuring get a `track()` call
   (`src/lib/analytics.ts`). Add the event name to both allowlists and to the
   table in `docs/analytics.md`.
-- Discogs allows 25 requests a minute unauthenticated, 60 authenticated. Do not
-  add Discogs calls from components.
+- Discogs refuses unauthenticated requests. Every Discogs call goes
+  through the backend with the app's key (`/api/search`, `/api/art`,
+  `/api/discogs`), whose 60 a minute are shared by every user. Do not call
+  `api.discogs.com` from the browser, and do not add Discogs calls from
+  components.
+- Discogs's terms ask for "Data provided by Discogs" with a link: it's in
+  the footer; keep it.
 
 ## Known issues (not fixed yet)
 
@@ -397,4 +412,7 @@ switch both run from `main`, so keep `backend/server.js` and
   its version), and an opened master row reads credits from those versions,
   up to `MAX_CREDIT_VERSIONS` (3). The result's own `mainRelease` is still
   the first contributor's.
-- Most Discogs calls go from the browser unauthenticated.
+- The app's key's 60 requests a minute are shared by every user. Each
+  browser keeps to 24 a minute (`REQUEST_DELAY_MS`) and the CDN caches
+  answers, but a few people searching at once will hit 429s and slow
+  down. Per-user Discogs sign-in (OAuth) would give each their own 60.

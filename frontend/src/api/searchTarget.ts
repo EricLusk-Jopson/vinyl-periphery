@@ -1,11 +1,12 @@
 import { sleep, throwIfAborted } from "./abort";
+import { discogsFetch } from "./discogs";
 import { MAX_RELEASES, REQUEST_DELAY_MS } from "./limits";
 import { MutationCallbacks, ReleaseToRead, SearchTarget } from "./types";
 
 /**
  * Turning a known album (a result row's master or release) into the
  * releases whose credits a search reads, without the text search. Calls go
- * from the browser, unauthenticated, REQUEST_DELAY_MS apart.
+ * through the app (/api/discogs), REQUEST_DELAY_MS apart.
  */
 
 interface MasterResponse {
@@ -16,8 +17,12 @@ interface VersionsResponse {
   versions?: Array<{ id?: number }>;
 }
 
-const getJson = async <T>(path: string, signal?: AbortSignal): Promise<T> => {
-  const response = await fetch(`https://api.discogs.com${path}`, { signal });
+const getJson = async <T>(
+  path: string,
+  params: Record<string, string>,
+  signal?: AbortSignal,
+): Promise<T> => {
+  const response = await discogsFetch(path, params, signal);
   if (!response.ok) {
     throw new Error(`Discogs ${path} failed: ${response.status}`);
   }
@@ -62,14 +67,19 @@ export async function targetReleases(
       total: 2,
     });
   progress(0);
-  const master = await getJson<MasterResponse>(`/masters/${target.id}`, signal);
+  const master = await getJson<MasterResponse>(`/masters/${target.id}`, {}, signal);
   progress(1);
   await sleep(REQUEST_DELAY_MS, signal);
 
   let versions: VersionsResponse["versions"] = [];
   try {
     const data = await getJson<VersionsResponse>(
-      `/masters/${target.id}/versions?per_page=${MAX_RELEASES}&sort=released&sort_order=asc`,
+      `/masters/${target.id}/versions`,
+      {
+        per_page: String(MAX_RELEASES),
+        sort: "released",
+        sort_order: "asc",
+      },
       signal,
     );
     versions = data.versions ?? [];

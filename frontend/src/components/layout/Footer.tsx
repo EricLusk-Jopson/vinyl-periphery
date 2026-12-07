@@ -36,8 +36,17 @@ export const Footer: React.FC = () => (
         </ul>
       </nav>
       <p className="max-w-[520px] text-[13px] leading-relaxed text-faint">
-        Data from Discogs. Vinyl Periphery is not affiliated with, sponsored or
-        endorsed by Discogs. Discogs is a trademark of Zink Media, LLC.
+        Data provided by{" "}
+        <a
+          href="https://www.discogs.com/"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="underline underline-offset-2 transition-colors hover:text-foreground"
+        >
+          Discogs
+        </a>
+        . Vinyl Periphery is not affiliated with, sponsored or endorsed by
+        Discogs. Discogs is a trademark of Zink Media, LLC.
       </p>
     </div>
   </footer>

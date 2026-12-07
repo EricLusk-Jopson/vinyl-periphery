@@ -22,10 +22,11 @@ import {
   addRelease,
   DiscographyItem,
   discographyPagesToRead,
-  discographyUrl,
+  discographyParams,
   toEnrichedRelease,
 } from "../lib/releases";
 import { sleep, throwIfAborted } from "./abort";
+import { discogsFetch } from "./discogs";
 import { DISCOGRAPHY_PAGE_SIZE, REQUEST_DELAY_MS } from "./limits";
 
 async function discogsSearch(
@@ -94,10 +95,14 @@ async function listReleaseContributors(
 
     try {
       console.log(`Fetching details for release: ${release.id}`);
-      const response = await fetch(
-        `https://api.discogs.com/releases/${release.id}`,
-        { signal }
+      const response = await discogsFetch(
+        `/releases/${release.id}`,
+        {},
+        signal
       );
+      if (!response.ok) {
+        throw new Error(`Release ${release.id} failed: ${response.status}`);
+      }
       const releaseData = await response.json();
 
       if (releaseHasCredits(releaseData)) credited = true;
@@ -139,11 +144,14 @@ async function listReleaseContributors(
           if (!processedArtistIds.has(artist.id)) {
             processedArtistIds.add(artist.id);
 
-            const memberResponse = await fetch(
-              `https://api.discogs.com/artists/${artist.id}`,
-              { signal }
+            const memberResponse = await discogsFetch(
+              `/artists/${artist.id}`,
+              {},
+              signal
             );
-            const memberData = await memberResponse.json();
+            const memberData = memberResponse.ok
+              ? await memberResponse.json()
+              : {};
 
             if (Array.isArray(memberData.members)) {
               members.push(...memberData.members);
@@ -225,9 +233,11 @@ export async function listContributorReleases(
       console.log(
         `Fetching releases for contributor: ${contributor.name} (${contributor.id}), page ${page}`
       );
-      const response = await fetch(discographyUrl(contributor.id, page), {
-        signal,
-      });
+      const response = await discogsFetch(
+        `/artists/${contributor.id}/releases`,
+        discographyParams(page),
+        signal
+      );
       if (!response.ok) {
         throw new Error(
           `Failed to fetch releases for artist ${contributor.id}, page ${page}`

@@ -195,6 +195,41 @@ DiscogsService.prototype.getImages = async function getImages(type, id) {
   return { images: Array.isArray(data?.images) ? data.images : [], rateLimitRemaining };
 };
 
+/**
+ * GET any Discogs API path with the app's key and secret: one try, no
+ * retries (a retry spends the shared budget again). Resolves with the
+ * parsed body; rejects with a DiscogsAPIError carrying the status, the
+ * remaining count and Discogs's Retry-After.
+ */
+DiscogsService.prototype.get = async function get(path, params = {}) {
+  const url = new URL(`${this.baseURL}${path}`);
+  url.search = new URLSearchParams({
+    ...params,
+    key: this.consumerKey,
+    secret: this.consumerSecret,
+  }).toString();
+  let response;
+  try {
+    response = await fetch(url, {
+      headers: { "User-Agent": this.userAgent, Accept: "application/json" },
+      signal: AbortSignal.timeout(15000),
+    });
+  } catch (error) {
+    throw new DiscogsAPIError(
+      error.name === "TimeoutError" || error.name === "AbortError" ? "Request timeout" : `Failed to fetch from Discogs API: ${error.message}`,
+      504,
+    );
+  }
+  const rateLimitRemaining = response.headers.get("X-Discogs-Ratelimit-Remaining");
+  recordRateLimit(rateLimitRemaining);
+  if (!response.ok) {
+    const error = new DiscogsAPIError(`Discogs API error: ${response.status}`, response.status, rateLimitRemaining);
+    error.retryAfter = response.headers.get("Retry-After");
+    throw error;
+  }
+  return { data: await response.json(), rateLimitRemaining };
+};
+
 export { DiscogsAPIError };
 
 let client = null;

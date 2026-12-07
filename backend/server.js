@@ -9,6 +9,7 @@ import healthHandler from "./handlers/health.js";
 import eventHandler from "./handlers/event.js";
 import ogHandler from "./handlers/og.js";
 import artHandler from "./handlers/art.js";
+import discogsHandler from "./handlers/discogs.js";
 
 dotenv.config();
 
@@ -32,6 +33,7 @@ app.all("/api/search", route(searchHandler));
 app.all("/api/event", route(eventHandler));
 app.all("/api/og", route(ogHandler));
 app.all("/api/art", route(artHandler));
+app.all("/api/discogs", route(discogsHandler));
 
 // Anything else under /api is a JSON 404, not the app's HTML.
 app.all("/api/*", (req, res) => res.status(404).json({ error: "Not found" }));

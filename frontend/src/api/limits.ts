@@ -1,6 +1,8 @@
 /**
- * Pause after each Discogs call. Unauthenticated requests are limited to 25 a
- * minute, so 2.5s keeps the pipeline under that.
+ * Pause after each Discogs call. Calls go through /api/discogs with the
+ * app's key, whose 60 a minute are shared by every user (the CDN's cached
+ * answers don't count), so one browser keeps to 24 a minute and leaves
+ * room for others. A 429 is waited out (`discogsFetch`).
  */
 export const REQUEST_DELAY_MS = 2500;
 

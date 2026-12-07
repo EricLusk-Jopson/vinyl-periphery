@@ -456,13 +456,12 @@ export const withoutUncreditedMembers = (search: SearchCache): SearchCache => {
  * latest Appearance credits, the session work this app is about. Sorted
  * by year, the cap drops the oldest credits instead.
  */
-export const discographyUrl = (artistId: number, page: number): string =>
-  `https://api.discogs.com/artists/${artistId}/releases?${new URLSearchParams({
-    sort: "year",
-    sort_order: "desc",
-    per_page: String(DISCOGRAPHY_PAGE_SIZE),
-    page: String(page),
-  })}`;
+export const discographyParams = (page: number): Record<string, string> => ({
+  sort: "year",
+  sort_order: "desc",
+  per_page: String(DISCOGRAPHY_PAGE_SIZE),
+  page: String(page),
+});
 
 /**
  * How many discography pages to read, from the first page's pagination:

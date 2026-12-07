@@ -56,8 +56,8 @@ describe("targetReleases", () => {
       ),
     ).resolves.toEqual([{ id: 22460452 }, { id: 379811 }]);
     expect(fetchMock.mock.calls.map((c) => c[0])).toEqual([
-      "https://api.discogs.com/masters/51539",
-      "https://api.discogs.com/masters/51539/versions?per_page=5&sort=released&sort_order=asc",
+      "/api/discogs?path=%2Fmasters%2F51539",
+      "/api/discogs?path=%2Fmasters%2F51539%2Fversions&per_page=5&sort=released&sort_order=asc",
     ]);
   });
 

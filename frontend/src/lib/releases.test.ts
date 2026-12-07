@@ -9,7 +9,7 @@ import {
   migrateReleases,
   migrateSearch,
   discographyPagesToRead,
-  discographyUrl,
+  discographyParams,
   releaseKey,
   releaseType,
   toEnrichedRelease,
@@ -350,11 +350,9 @@ describe("migrateReleases", () => {
   });
 });
 
-describe("discographyUrl", () => {
+describe("discographyParams", () => {
   it("asks for the newest credits first, a full page at a time", () => {
-    const url = new URL(discographyUrl(255935, 3));
-    expect(url.pathname).toBe("/artists/255935/releases");
-    expect(Object.fromEntries(url.searchParams)).toEqual({
+    expect(discographyParams(3)).toEqual({
       sort: "year",
       sort_order: "desc",
       per_page: "500",

@@ -230,7 +230,7 @@ describe("fetchReleaseCredits", () => {
       credits: { 1: [{ role: "Producer" }] },
     });
     expect(fetchMock).toHaveBeenCalledWith(
-      "https://api.discogs.com/releases/7",
+      "/api/discogs?path=%2Freleases%2F7",
     );
   });
 
@@ -244,8 +244,8 @@ describe("fetchReleaseCredits", () => {
     expect(credits.releaseId).toBe(9);
     expect(credits.fromMainRelease).toBe(true);
     expect(fetchMock.mock.calls.map((c) => c[0])).toEqual([
-      "https://api.discogs.com/masters/3",
-      "https://api.discogs.com/releases/9",
+      "/api/discogs?path=%2Fmasters%2F3",
+      "/api/discogs?path=%2Freleases%2F9",
     ]);
   });
 
@@ -256,15 +256,17 @@ describe("fetchReleaseCredits", () => {
     );
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock).toHaveBeenCalledWith(
-      "https://api.discogs.com/releases/9",
+      "/api/discogs?path=%2Freleases%2F9",
     );
   });
 
   it("fails with the HTTP status, or 0 offline", async () => {
-    fetchMock.mockReturnValueOnce(json({}, 429));
+    // A 429 is waited out a few times (discogsFetch) before failing.
+    fetchMock.mockImplementation(() => json({}, 429));
     const limited = fetchReleaseCredits({ kind: "release", id: 1 });
     limited.catch(() => {});
-    await jest.advanceTimersByTimeAsync(10_000);
+    await jest.advanceTimersByTimeAsync(100_000);
+    fetchMock.mockReset();
     await expect(limited).rejects.toMatchObject({
       name: "DiscogsError",
       status: 429,
